@@ -3,6 +3,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY *.go ./
+COPY assets/drum_spin.webm assets/
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /bot . && mkdir /data
 
 FROM gcr.io/distroless/static-debian13:nonroot

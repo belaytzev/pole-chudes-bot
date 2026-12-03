@@ -47,7 +47,7 @@ The title itself is masked (`П***р дня`) on purpose, to keep the bot clear 
 - **Birthdays.** The bot reads the date from the Telegram profile or takes it by hand. The birthday person sits out that day's draw and gets a greeting at 10:00.
 - **Anniversary.** A greeting on the anniversary of the chat's first draw.
 - **Quote book.** Reply `/citata` to a message to save it, send `/citata` alone to get a random saved quote.
-- **Spin sticker.** An optional animated sticker plays before the draw and disappears afterwards.
+- **Spin sticker.** A spinning-drum sticker plays before the draw and disappears afterwards. It is built into the binary.
 - **Small and safe.** One static Go binary, SQLite storage, a 14 MB distroless image that runs as non-root with a read-only root filesystem. It uses about 20 MB of memory.
 
 ## Commands
@@ -94,7 +94,7 @@ Images are published to `ghcr.io/belaytzev/pole-chudes-bot` as `latest` (the `ma
 | `BOT_TOKEN` | — (required) | bot token from @BotFather |
 | `TZ` | `Europe/Moscow` | time zone: day boundary and the 10:00 greeting time |
 | `DB_PATH` | `bot.db` (`/data/bot.db` in the image) | SQLite file |
-| `SPIN_STICKER` | — | `file_id` of a sticker sent before each draw and deleted after it |
+| `SPIN_STICKER` | built-in `drum_spin.webm` | `file_id` of a sticker sent before each draw and deleted after it |
 
 ### Data and backups
 
@@ -125,9 +125,9 @@ uv run --with pillow python assets/draw.py /tmp/brand
 ffmpeg -framerate 30 -i /tmp/brand/frames/%03d.png -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 36 -auto-alt-ref 0 drum_spin.webm
 ```
 
-Set the picture with BotFather's `/setuserpic`. To use the spinning sticker, upload `drum_spin.webm` to a video sticker set with [@Stickers](https://t.me/Stickers), fetch the sticker's `file_id` from the Bot API (`getStickerSet`) and pass it as `SPIN_STICKER`. Telegram's limits for a video sticker are 512 px on one side, up to 3 seconds and 256 KB.
+Set the picture with BotFather's `/setuserpic`. The binary embeds `drum_spin.webm`. On the first draw after a start, the bot uploads it and then reuses the `file_id` that Telegram returns. Telegram's limits for a video sticker are 512 px on one side, up to 3 seconds and 256 KB.
 
-Run your own bot with your own pictures if you like: the bot only needs a `file_id` for the sticker.
+To show another sticker, pass its `file_id` as `SPIN_STICKER`. You can fetch it from the Bot API (`getStickerSet`) after you add the sticker to a set with [@Stickers](https://t.me/Stickers).
 
 ## Development
 
