@@ -1,7 +1,8 @@
 .git
 .github
 .claude
-assets
+assets/*
+!assets/drum_spin.webm
 *.md
 *.db
 *.db-*
