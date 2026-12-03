@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	_ "embed"
+	"errors"
+	"log"
+	"strings"
 	"sync"
 
 	tele "gopkg.in/telebot.v3"
@@ -14,35 +17,60 @@ var drumSpin []byte
 const drumSpinName = "drum_spin.webm"
 
 type spinSticker struct {
-	mu sync.Mutex
-	id string
+	mu       sync.Mutex
+	id       string
+	rejected bool
 }
 
-func (s *spinSticker) get() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.id
-}
-
-func (s *spinSticker) set(id string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.id = id
-}
-
+// sendSpin returns a nil message and no error after Telegram rejected the embedded file.
 func (a *app) sendSpin(to tele.Recipient) (*tele.Message, error) {
-	if id := a.sticker.get(); id != "" {
-		return a.bot.Send(to, &tele.Sticker{File: tele.File{FileID: id}})
+	id, m, err := a.spinUpload(to)
+	if id == "" || err != nil {
+		return m, err
 	}
-	// tele.File keeps the multipart file name unexported and only Document sets it.
-	// Telegram needs the .webm name to take the upload as a video sticker.
+	return a.bot.Send(to, &tele.Sticker{File: tele.File{FileID: id}})
+}
+
+// spinUpload returns the known file_id, or uploads the embedded file and returns its message.
+// It holds the lock through the upload so that concurrent first draws upload once.
+func (a *app) spinUpload(to tele.Recipient) (string, *tele.Message, error) {
+	s := a.sticker
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.id != "" || s.rejected {
+		return s.id, nil, nil
+	}
+	// tele.File keeps the multipart file name unexported and Sticker has no FileName,
+	// so borrow Document's. Telegram needs the .webm name to take the upload as a video sticker.
 	doc := &tele.Document{File: tele.FromReader(bytes.NewReader(drumSpin)), FileName: drumSpinName}
 	m, err := a.bot.Send(to, &tele.Sticker{File: *doc.MediaFile()})
 	if err != nil {
-		return nil, err
+		if fileRejected(err) {
+			s.rejected = true
+			log.Printf("embedded spin sticker is off until restart: %v", err)
+		}
+		return "", nil, err
 	}
-	if m.Sticker != nil && m.Sticker.FileID != "" {
-		a.sticker.set(m.Sticker.FileID)
+	if m.Sticker != nil {
+		s.id = m.Sticker.FileID
 	}
-	return m, nil
+	return "", m, nil
+}
+
+// fileRejected tells a Telegram complaint about the uploaded file from one about the chat.
+// telebot returns known errors (rights, missing chat, 403) as *tele.Error values and
+// unknown ones as plain "telegram: <description> (<code>)" errors.
+func fileRejected(err error) bool {
+	if errors.Is(err, tele.ErrTooLarge) {
+		return true
+	}
+	var known *tele.Error
+	if errors.As(err, &known) {
+		return false
+	}
+	s := strings.ToLower(err.Error())
+	if !strings.HasPrefix(s, "telegram: ") || !strings.HasSuffix(s, "(400)") {
+		return false
+	}
+	return strings.Contains(s, "sticker") || strings.Contains(s, "file") || strings.Contains(s, "webm")
 }

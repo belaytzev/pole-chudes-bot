@@ -222,7 +222,7 @@ func (a *app) spin(c tele.Context) error {
 
 	if sm, err := a.sendSpin(chat); err != nil {
 		log.Printf("send sticker: %v", err)
-	} else {
+	} else if sm != nil {
 		defer func() {
 			if err := a.bot.Delete(sm); err != nil {
 				log.Printf("delete sticker: %v", err)
