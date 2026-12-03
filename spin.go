@@ -58,6 +58,7 @@ func (a *app) spinUpload(to tele.Recipient) (string, *tele.Message, error) {
 }
 
 // fileRejected tells a Telegram complaint about the uploaded file from one about the chat.
+// A false positive turns the sticker off in every chat, so only known file complaints count.
 // telebot returns known errors (rights, missing chat, 403) as *tele.Error values and
 // unknown ones as plain "telegram: <description> (<code>)" errors.
 func fileRejected(err error) bool {
@@ -68,9 +69,15 @@ func fileRejected(err error) bool {
 	if errors.As(err, &known) {
 		return false
 	}
-	s := strings.ToLower(err.Error())
+	s := err.Error()
 	if !strings.HasPrefix(s, "telegram: ") || !strings.HasSuffix(s, "(400)") {
 		return false
 	}
-	return strings.Contains(s, "sticker") || strings.Contains(s, "file") || strings.Contains(s, "webm")
+	low := strings.ToLower(s)
+	for _, chat := range []string{"rights", "forbidden", "not allowed"} {
+		if strings.Contains(low, chat) {
+			return false
+		}
+	}
+	return strings.Contains(s, "STICKER_") || strings.Contains(low, "wrong file type") || strings.Contains(low, "file is too big")
 }
