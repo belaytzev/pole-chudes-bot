@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
-	"log"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
 
-	tele "gopkg.in/telebot.v3"
+	tele "gopkg.in/telebot.v4"
 )
 
 const (
@@ -70,7 +70,7 @@ func (a *app) profileBirthday(user int64) (month, day int, ok bool) {
 func (a *app) birthdayExcl(chat int64, now time.Time) []int64 {
 	list, err := a.store.Birthdays()
 	if err != nil {
-		log.Printf("birthdays: %v", err)
+		slog.Error("birthdays", "err", err)
 		return nil
 	}
 	var ids []int64
@@ -85,7 +85,7 @@ func (a *app) birthdayExcl(chat int64, now time.Time) []int64 {
 func (a *app) syncBirthday(user int64) {
 	if m, d, ok := a.profileBirthday(user); ok {
 		if err := a.store.SetBirthday(user, m, d, false); err != nil {
-			log.Printf("save profile birthday: %v", err)
+			slog.Error("save profile birthday", "err", err)
 		}
 	}
 }
@@ -167,7 +167,7 @@ func (a *app) greet(now time.Time) {
 	}
 	list, err := a.store.Birthdays()
 	if err != nil {
-		log.Printf("birthdays: %v", err)
+		slog.Error("birthdays", "err", err)
 		return
 	}
 	for _, b := range list {
@@ -181,7 +181,7 @@ func (a *app) greet(now time.Time) {
 	}
 	chats, err := a.store.Chats()
 	if err != nil {
-		log.Printf("chats: %v", err)
+		slog.Error("chats", "err", err)
 		return
 	}
 	if now.Month() == time.December && now.Day() == 31 && now.Hour() >= yearEndHour {
@@ -210,12 +210,12 @@ func (a *app) yearEnd(chat int64, year int) {
 	since := strconv.Itoa(year) + "-01-01"
 	top, err := a.store.Top(chat, since)
 	if err != nil {
-		log.Printf("year end top: %v", err)
+		slog.Error("year end top", "err", err)
 		return
 	}
 	beauty, err := a.store.BeautyTop(chat, since)
 	if err != nil {
-		log.Printf("year end beauty top: %v", err)
+		slog.Error("year end beauty top", "err", err)
 		return
 	}
 	if len(top) == 0 && len(beauty) == 0 {
@@ -229,6 +229,6 @@ func (a *app) yearEnd(chat int64, year int) {
 
 func (a *app) say(chat int64, text string) {
 	if _, err := a.bot.Send(&tele.Chat{ID: chat}, text); err != nil {
-		log.Printf("greet chat %d: %v", chat, err)
+		slog.Error("greet", "chat", chat, "err", err)
 	}
 }

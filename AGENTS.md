@@ -4,13 +4,17 @@ Guide for AI coding agents working in this repository. The README is the source 
 
 ## What this is
 
-A Telegram bot in Go ([telebot v3](https://github.com/tucnak/telebot)) with SQLite storage ([modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), no CGO). Once a day it picks a random player per group chat and plays a game-show style animation. It also handles birthdays, greetings and a quote book.
+A Telegram bot in Go ([telebot v4](https://github.com/tucnak/telebot)) with SQLite storage ([modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), no CGO). Once a day it picks a random player per group chat and plays a game-show style animation. It also handles birthdays, greetings and a quote book.
 
 ## Layout
 
 | Path | Role |
 |---|---|
-| `main.go` | bot setup, command handlers, the draw animation, graceful shutdown |
+| `main.go` | startup, configuration, graceful shutdown |
+| `bot.go` | command list, routes, middleware, shared Telegram helpers |
+| `players.go` | `/start`, `/igrok`, `/vyhod`, members who leave, chat migration |
+| `draw.go`, `spin.go` | the daily draw animation and its sticker |
+| `score.go` | `/kapital`, `/zalslavy`, `/moi` and the texts of the tops |
 | `store.go` | storage core: `players`, `draws`, `Draw`/`DrawExcept` |
 | `store_fun.go` | birthdays, quotes, greetings tables and queries |
 | `fun.go` | `/dr`, `/citata`, the greeting loop, year-end results |

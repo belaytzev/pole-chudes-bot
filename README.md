@@ -140,7 +140,8 @@ make check                                         # vet, tests with -race, lint
 
 | File | Role |
 |---|---|
-| `main.go` | bot setup, commands, the draw animation |
+| `main.go`, `bot.go` | startup, shutdown, command routes |
+| `players.go`, `draw.go`, `score.go` | joining and leaving, the draw animation, tops and personal score |
 | `store.go`, `store_fun.go` | SQLite storage: players, draws, birthdays, quotes, greetings |
 | `fun.go` | birthdays, greetings, quote book |
 | `phrases.go`, `fun_phrases.go` | the host's lines, one list per stage of the draw |

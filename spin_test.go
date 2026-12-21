@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	tele "gopkg.in/telebot.v3"
+	tele "gopkg.in/telebot.v4"
 )
 
 const okSticker = `{"ok":true,"result":{"message_id":7,"chat":{"id":1},"sticker":{"file_id":"uploaded-id","file_unique_id":"u"}}}`
