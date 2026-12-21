@@ -10,7 +10,11 @@ A Telegram bot in Go ([telebot v4](https://github.com/tucnak/telebot)) with SQLi
 
 | Path | Role |
 |---|---|
-| `main.go` | bot setup, command handlers, the draw animation, graceful shutdown |
+| `main.go` | startup, configuration, graceful shutdown |
+| `bot.go` | command list, routes, middleware, shared Telegram helpers |
+| `players.go` | `/start`, `/igrok`, `/vyhod`, members who leave, chat migration |
+| `draw.go`, `spin.go` | the daily draw animation and its sticker |
+| `score.go` | `/kapital`, `/zalslavy`, `/moi` and the texts of the tops |
 | `store.go` | storage core: `players`, `draws`, `Draw`/`DrawExcept` |
 | `store_fun.go` | birthdays, quotes, greetings tables and queries |
 | `fun.go` | `/dr`, `/citata`, the greeting loop, year-end results |
