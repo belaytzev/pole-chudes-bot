@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	tele "gopkg.in/telebot.v3"
+	tele "gopkg.in/telebot.v4"
 )
 
 //go:embed assets/drum_spin.webm
@@ -59,20 +59,16 @@ func (a *app) spinUpload(to tele.Recipient) (string, *tele.Message, error) {
 
 // fileRejected tells a Telegram complaint about the uploaded file from one about the chat.
 // A false positive turns the sticker off in every chat, so only known file complaints count.
-// telebot returns known errors (rights, missing chat, 403) as *tele.Error values and
-// unknown ones as plain "telegram: <description> (<code>)" errors.
+// tele.Err knows the common chat errors (rights, missing chat, 403) but no file complaint except ErrTooLarge.
 func fileRejected(err error) bool {
 	if errors.Is(err, tele.ErrTooLarge) {
 		return true
 	}
-	var known *tele.Error
-	if errors.As(err, &known) {
+	apiErr, ok := errors.AsType[*tele.Error](err)
+	if !ok || apiErr.Code != 400 || tele.Err(apiErr.Description) != nil {
 		return false
 	}
-	s := err.Error()
-	if !strings.HasPrefix(s, "telegram: ") || !strings.HasSuffix(s, "(400)") {
-		return false
-	}
+	s := apiErr.Description
 	low := strings.ToLower(s)
 	for _, chat := range []string{"rights", "forbidden", "not allowed"} {
 		if strings.Contains(low, chat) {

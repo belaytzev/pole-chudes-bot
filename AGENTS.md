@@ -4,7 +4,7 @@ Guide for AI coding agents working in this repository. The README is the source 
 
 ## What this is
 
-A Telegram bot in Go ([telebot v3](https://github.com/tucnak/telebot)) with SQLite storage ([modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), no CGO). Once a day it picks a random player per group chat and plays a game-show style animation. It also handles birthdays, greetings and a quote book.
+A Telegram bot in Go ([telebot v4](https://github.com/tucnak/telebot)) with SQLite storage ([modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite), no CGO). Once a day it picks a random player per group chat and plays a game-show style animation. It also handles birthdays, greetings and a quote book.
 
 ## Layout
 

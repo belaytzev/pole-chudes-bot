@@ -14,7 +14,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	tele "gopkg.in/telebot.v3"
+	tele "gopkg.in/telebot.v4"
 )
 
 type app struct {
@@ -56,6 +56,7 @@ func main() {
 			return next(c)
 		}
 	})
+	bot.Use(ignoreThread)
 	bot.Handle("/start", a.help)
 	bot.Handle("/help", a.help)
 	g := bot.Group()
@@ -99,6 +100,18 @@ func main() {
 func (a *app) migrate(c tele.Context) error {
 	from, to := c.Migration()
 	return a.store.Migrate(from, to)
+}
+
+type threadlessContext struct{ tele.Context }
+
+func (c threadlessContext) Send(what any, opts ...any) error {
+	return c.Context.Send(what, append(opts, tele.IgnoreThread)...)
+}
+
+// ignoreThread keeps replies next to the draw, which goes to the chat and not to a thread.
+// telebot v4 would send them to the thread of the command.
+func ignoreThread(next tele.HandlerFunc) tele.HandlerFunc {
+	return func(c tele.Context) error { return next(threadlessContext{c}) }
 }
 
 func groupOnly(next tele.HandlerFunc) tele.HandlerFunc {
@@ -267,7 +280,7 @@ func awardLines(name string, before, after stats) string {
 
 // Chats may restrict the allowed reactions, so a failure is only logged.
 func (a *app) react(chat *tele.Chat, msg tele.Editable, emoji string) {
-	err := a.bot.React(chat, msg, tele.ReactionOptions{Reactions: []tele.Reaction{{Type: "emoji", Emoji: emoji}}, Big: true})
+	err := a.bot.React(chat, msg, tele.Reactions{Reactions: []tele.Reaction{{Type: "emoji", Emoji: emoji}}, Big: true})
 	if err != nil {
 		log.Printf("react: %v", err)
 	}
