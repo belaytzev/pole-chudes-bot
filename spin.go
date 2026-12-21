@@ -4,7 +4,7 @@ import (
 	"bytes"
 	_ "embed"
 	"errors"
-	"log"
+	"log/slog"
 	"strings"
 	"sync"
 
@@ -47,7 +47,7 @@ func (a *app) spinUpload(to tele.Recipient) (string, *tele.Message, error) {
 	if err != nil {
 		if fileRejected(err) {
 			s.rejected = true
-			log.Printf("embedded spin sticker is off until restart: %v", err)
+			slog.Warn("embedded spin sticker is off until restart", "err", err)
 		}
 		return "", nil, err
 	}

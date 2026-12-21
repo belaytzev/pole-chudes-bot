@@ -1,8 +1,9 @@
 package main
 
 import (
+	"errors"
 	"html"
-	"log"
+	"log/slog"
 	"math/rand/v2"
 	"os"
 	"os/signal"
@@ -25,26 +26,34 @@ type app struct {
 }
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	if err := run(); err != nil {
+		slog.Error("start", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	loc, err := time.LoadLocation(env("TZ", "Europe/Moscow"))
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	store, err := OpenStore(env("DB_PATH", "bot.db"))
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	token := os.Getenv("BOT_TOKEN")
 	if token == "" {
-		log.Fatal("BOT_TOKEN is not set")
+		return errors.New("BOT_TOKEN is not set")
 	}
 	bot, err := tele.NewBot(tele.Settings{
 		Token:     token,
 		Poller:    &tele.LongPoller{Timeout: 30 * time.Second},
 		ParseMode: tele.ModeHTML,
-		OnError:   func(err error, c tele.Context) { log.Printf("update error: %v", err) },
+		OnError:   func(err error, c tele.Context) { slog.Error("update error", "err", err) },
 	})
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	a := &app{bot, store, loc, &spinSticker{id: os.Getenv("SPIN_STICKER")}}
 
@@ -83,9 +92,9 @@ func main() {
 		{Text: "citata", Description: "Цитата: сохранить или показать"},
 	})
 	if err != nil {
-		log.Printf("set commands: %v", err)
+		slog.Error("set commands", "err", err)
 	}
-	log.Printf("started as @%s", bot.Me.Username)
+	slog.Info("started", "username", bot.Me.Username)
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	go func() { <-stop; bot.Stop() }()
@@ -93,8 +102,9 @@ func main() {
 	bot.Start()
 	inflight.Wait()
 	if err := store.Close(); err != nil {
-		log.Printf("close store: %v", err)
+		slog.Error("close store", "err", err)
 	}
+	return nil
 }
 
 func (a *app) migrate(c tele.Context) error {
@@ -234,11 +244,11 @@ func (a *app) spin(c tele.Context) error {
 	}
 
 	if sm, err := a.sendSpin(chat); err != nil {
-		log.Printf("send sticker: %v", err)
+		slog.Error("send sticker", "err", err)
 	} else if sm != nil {
 		defer func() {
 			if err := a.bot.Delete(sm); err != nil {
-				log.Printf("delete sticker: %v", err)
+				slog.Error("delete sticker", "err", err)
 			}
 		}()
 	}
@@ -249,12 +259,12 @@ func (a *app) spin(c tele.Context) error {
 	for _, f := range frames[1:] {
 		pause()
 		if _, err := a.bot.Edit(msg, f); err != nil {
-			log.Printf("edit frame: %v", err)
+			slog.Error("edit frame", "err", err)
 		}
 	}
 	pause()
 	if _, err := a.bot.Edit(msg, final); err != nil {
-		log.Printf("edit final: %v", err)
+		slog.Error("edit final", "err", err)
 		return c.Send(final)
 	}
 	a.react(chat, msg, pick(WinReactions))
@@ -264,7 +274,7 @@ func (a *app) spin(c tele.Context) error {
 func (a *app) deal(chat int64, name string, pool []string) string {
 	p, err := a.store.Deal(chat, name, pool)
 	if err != nil {
-		log.Printf("deal %s: %v", name, err)
+		slog.Error("deal", "pool", name, "err", err)
 		return pick(pool)
 	}
 	return p
@@ -282,7 +292,7 @@ func awardLines(name string, before, after stats) string {
 func (a *app) react(chat *tele.Chat, msg tele.Editable, emoji string) {
 	err := a.bot.React(chat, msg, tele.Reactions{Reactions: []tele.Reaction{{Type: "emoji", Emoji: emoji}}, Big: true})
 	if err != nil {
-		log.Printf("react: %v", err)
+		slog.Warn("react", "err", err)
 	}
 }
 
